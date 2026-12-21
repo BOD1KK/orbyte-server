@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orbyte System | Full Registration</title>
+    <script src="/static/css/tailwind.min.css"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #050505; color: #e0e0e0; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        input, select, textarea {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 10px;
+            padding: 10px 14px;
+            outline: none;
+            width: 100%;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        input:focus, select:focus, textarea:focus { border-color: #3b82f6; background: rgba(255,255,255,0.08); }
+        .tab-btn { transition: all 0.3s; border-bottom: 2px solid transparent; opacity: 0.5; }
+        .tab-btn.active { color: #3b82f6; border-color: #3b82f6; opacity: 1; }
+        .form-section { display: none; }
+        .form-section.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        label { display: block; margin-bottom: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.05em; margin-left: 4px; }
+        .photo-preview {
+            width: 120px;
+            height: 120px;
+            border-radius: 20px;
+            border: 2px dashed rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+        .photo-count-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #3b82f6;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 4px 8px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .loading-spinner { display: none; }
+        .loading .loading-spinner { display: inline-block; }
+        .loading span { display: none; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-12">
+
+    <div class="max-w-5xl mx-auto">
+        <header class="mb-12 flex flex-col md:flex-row justify-between items-end gap-6">
+            <div>
+                <span class="text-blue-500 font-black tracking-widest text-xs uppercase">Система управления</span>
+                <h1 class="text-5xl font-black text-white tracking-tighter uppercase mt-2">Регистрация</h1>
+                <p class="text-gray-500 text-[10px] uppercase tracking-widest mt-1">Внутренняя панель добавления объектов</p>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="window.history.back()" class="glass px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white/5 transition-all">Назад</button>
+            </div>
+        </header>
+
+        <!-- Навигация -->
+        <div class="flex gap-10 border-b border-white/5 mb-10 px-4">
+            <button onclick="switchTab('student')" id="btn-student" class="tab-btn active pb-4 font-black uppercase text-[12px] tracking-widest">Ученик (User)</button>
+            <button onclick="switchTab('teacher')" id="btn-teacher" class="tab-btn pb-4 font-black uppercase text-[12px] tracking-widest">Преподаватель</button>
+            <button onclick="switchTab('admin')" id="btn-admin" class="tab-btn pb-4 font-black uppercase text-[12px] tracking-widest text-red-500">Админ</button>
+        </div>
+
+        <div class="glass p-10 rounded-[32px]">
+            <!-- ФОРМА УЧЕНИКА -->
+            <form id="form-student" class="form-section active space-y-6" onsubmit="handleFormSubmit(event, 'user')">
+                <input type="hidden" name="type" value="user">
+                <div class="flex flex-col md:flex-row gap-8 items-start mb-8 pb-8 border-b border-white/5">
+                    <div class="flex flex-col items-center gap-4">
+                        <label>Фото для FaceID</label>
+                        <div id="preview-student" class="photo-preview">
+                            <span class="text-[10px] text-gray-600 text-center px-2 uppercase">Нет фото</span>
+                        </div>
+                        <!-- Добавлен атрибут multiple -->
+                        <input type="file" name="photo_file" accept="image/*" multiple class="hidden" id="file-student" onchange="previewImage(this, 'preview-student')">
+                        <button type="button" onclick="document.getElementById('file-student').click()" class="text-[10px] font-bold text-blue-500 uppercase">Выбрать фото (3-5 шт)</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 flex-1">
+                        <div>
+                            <label>ФИО</label>
+                            <input type="text" name="name" required placeholder="Иванов Иван">
+                        </div>
+                        <div>
+                            <label>Пол</label>
+                            <select name="gender" required>
+                                <option value="male">Мужской</option>
+                                <option value="female">Женский</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Дата рождения (birth)</label>
+                            <input type="date" name="birth" required>
+                        </div>
+                        <div>
+                            <label>Логин</label>
+                            <input type="text" name="login" required>
+                        </div>
+                        <div>
+                            <label>Пароль</label>
+                            <input type="password" name="pw" required>
+                        </div>
+                        <div>
+                            <label>Группа (group)</label>
+                            <input type="text" name="group" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label>Курс (course)</label>
+                        <input type="text" name="course">
+                    </div>
+                    <div>
+                        <label>Роль в системе (role)</label>
+                        <input type="text" name="role" placeholder="student" value="student">
+                    </div>
+                </div>
+                <div>
+                    <label>Заметка (note)</label>
+                    <textarea name="note" rows="2"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 py-4 rounded-xl font-bold uppercase text-sm tracking-widest transition-all flex items-center justify-center gap-2">
+                    <span class="loading-spinner animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></span>
+                    <span>Отправить заявку на регистрацию</span>
+                </button>
+            </form>
+
+            <!-- ФОРМА ПРЕПОДАВАТЕЛЯ -->
+            <form id="form-teacher" class="form-section space-y-6" onsubmit="handleFormSubmit(event, 'teacher')">
+                <input type="hidden" name="type" value="teacher">
+                <div class="flex flex-col md:flex-row gap-8 items-start mb-8 pb-8 border-b border-white/5">
+                    <div class="flex flex-col items-center gap-4">
+                        <label>Фото для FaceID</label>
+                        <div id="preview-teacher" class="photo-preview">
+                            <span class="text-[10px] text-gray-600 text-center px-2 uppercase">Нет фото</span>
+                        </div>
+                        <!-- Добавлен атрибут multiple -->
+                        <input type="file" name="photo_file" accept="image/*" multiple class="hidden" id="file-teacher" onchange="previewImage(this, 'preview-teacher')">
+                        <button type="button" onclick="document.getElementById('file-teacher').click()" class="text-[10px] font-bold text-indigo-500 uppercase">Выбрать фото (3-5 шт)</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 flex-1">
+                        <div>
+                            <label>ФИО</label>
+                            <input type="text" name="name" required>
+                        </div>
+                        <div>
+                            <label>Пол</label>
+                            <select name="gender" required>
+                                <option value="male">Мужской</option>
+                                <option value="female">Женский</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Дата рождения (birth)</label>
+                            <input type="date" name="birth" required>
+                        </div>
+                        <div>
+                            <label>Логин</label>
+                            <input type="text" name="login" required>
+                        </div>
+                        <div>
+                            <label>Пароль</label>
+                            <input type="password" name="pw" required>
+                        </div>
+                        <div>
+                            <label>Группа (group)</label>
+                            <input type="text" name="group">
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div>
+                        <label>Специализация</label>
+                        <input type="text" name="specialization">
+                    </div>
+                    <div>
+                        <label>Кабинет (room)</label>
+                        <input type="text" name="room">
+                    </div>
+                    <div>
+                        <label>Роль</label>
+                        <input type="text" name="role" value="teacher">
+                    </div>
+                </div>
+                <div>
+                    <label>Описание (description)</label>
+                    <textarea name="description" rows="2"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 py-4 rounded-xl font-bold uppercase text-sm tracking-widest transition-all flex items-center justify-center gap-2">
+                    <span class="loading-spinner animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></span>
+                    <span>Зарегистрировать преподавателя</span>
+                </button>
+            </form>
+
+            <!-- ФОРМА АДМИНА -->
+            <form id="form-admin" class="form-section space-y-6" onsubmit="handleFormSubmit(event, 'admin')">
+                <input type="hidden" name="type" value="admin">
+                <div class="bg-red-500/10 border border-red-500/20 p-6 rounded-2xl">
+                    <h3 class="text-red-500 font-black uppercase text-xs mb-4">Привилегированный доступ</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label>Логин администратора</label>
+                            <input type="text" name="login" required>
+                        </div>
+                        <div>
+                            <label>Роль (role)</label>
+                            <select name="role" required>
+                                <option value="admin">Admin</option>
+                                <option value="superadmin">Super Admin</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label>Пароль</label>
+                            <input type="password" name="pw" required>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 py-4 rounded-xl font-bold uppercase text-sm tracking-widest transition-all flex items-center justify-center gap-2">
+                    <span class="loading-spinner animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></span>
+                    <span>Создать администратора</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно уведомлений -->
+    <div id="modal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-black/80 backdrop-blur-sm p-4">
+        <div class="glass max-w-sm w-full p-8 rounded-3xl text-center border-white/20">
+            <div id="modal-icon" class="text-4xl mb-4"></div>
+            <h2 id="modal-title" class="text-xl font-black uppercase tracking-tighter text-white mb-2"></h2>
+            <p id="modal-text" class="text-gray-400 text-xs uppercase tracking-widest mb-6 leading-relaxed"></p>
+            <button onclick="closeModal()" class="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold uppercase text-[10px] tracking-widest transition-all">Закрыть</button>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = ""; // API ключ предоставляется средой
+
+        function switchTab(type) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.form-section').forEach(form => form.classList.remove('active'));
+            document.getElementById('btn-' + type).classList.add('active');
+            document.getElementById('form-' + type).classList.add('active');
+        }
+
+        function previewImage(input, previewId) {
+            const preview = document.getElementById(previewId);
+            const files = input.files;
+            
+            if (files && files.length > 0) {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    preview.style.backgroundImage = `url(${reader.result})`;
+                    
+                    if (files.length > 1) {
+                        preview.innerHTML = `<div class="photo-count-badge">${files.length} ФОТО</div>`;
+                    } else {
+                        preview.innerHTML = '';
+                    }
+                    preview.style.borderStyle = 'solid';
+                };
+                reader.readAsDataURL(files[0]); 
+            }
+        }
+
+        async function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        function showModal(title, text, isError = false) {
+            const modal = document.getElementById('modal');
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-text').innerText = text;
+            document.getElementById('modal-icon').innerText = isError ? '🛑' : '✅';
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        async function handleFormSubmit(event, type) {
+            event.preventDefault();
+            const form = event.target;
+            const btn = form.querySelector('button[type="submit"]');
+
+            btn.classList.add('loading');
+            btn.disabled = true;
+
+            try {
+                const formData = new FormData(form);
+                const payload = Object.fromEntries(formData.entries());
+
+                // Извлечение всех выбранных фото
+                const photoFiles = formData.getAll('photo_file');
+                const validPhotos = photoFiles.filter(f => f && f.size > 0);
+
+                if (validPhotos.length > 0) {
+                    // Конвертируем все фото в base64 и собираем в массив
+                    payload.photo = await Promise.all(validPhotos.map(f => fileToBase64(f)));
+                }
+                delete payload.photo_file;
+
+                let result;
+                let success = false;
+                let delay = 1000;
+
+                for (let i = 0; i < 5; i++) {
+                    try {
+                        const response = await fetch('/admin-api/register-user', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        result = await response.json();
+                        success = true;
+                        break;
+                    } catch (e) {
+                        if (i === 4) throw e;
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                    }
+                }
+
+                if (result && result.status === 'success') {
+                    showModal("Успех", `Объект зарегистрирован под ID: ${result.msg}`);
+                    form.reset();
+                    const preview = form.querySelector('.photo-preview');
+                    if (preview) {
+                        preview.style.backgroundImage = null;
+                        preview.innerHTML = '<span class="text-[10px] text-gray-600 text-center px-2 uppercase">Нет фото</span>';
+                        preview.style.borderStyle = 'dashed';
+                    }
+                } else {
+                    showModal("Ошибка API", result ? result.msg : "Сервер не ответил", true);
+                }
+
+            } catch (err) {
+                console.error(err);
+                showModal("Ошибка", "Не удалось связаться с сервером.", true);
+            } finally {
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

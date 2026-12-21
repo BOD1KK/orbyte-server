@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orbyte System - Профиль {{ teacher.name }}</title>
+
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='fontawesome/css/all.min.css') }}" rel="stylesheet">
+
+    <style>
+        :root {
+            --accent-color: #0d6efd;
+            --bg-main: #080808;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.07);
+            --sidebar-bg: #111111;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: #e0e0e0;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+        }
+
+        /* --- ВЫЕЗЖАЮЩЕЕ МЕНЮ (OFFCANVAS) --- */
+        .offcanvas {
+            background-color: var(--sidebar-bg) !important;
+            border-right: 1px solid var(--glass-border) !important;
+            width: 280px !important;
+        }
+
+        .offcanvas-header {
+            border-bottom: 1px solid var(--glass-border);
+            padding: 1.5rem;
+        }
+
+        .nav-link {
+            padding: 0.8rem 1rem;
+            border-radius: 10px;
+            transition: 0.2s;
+            color: #aaa;
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: var(--glass-bg);
+            color: var(--accent-color);
+        }
+
+        /* --- КНОПКА БУРГЕРА --- */
+        .menu-trigger {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1040;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 12px;
+            transition: 0.3s;
+        }
+
+        .menu-trigger:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--accent-color);
+        }
+
+        /* --- КОНТЕНТ --- */
+        .main-content {
+            padding: 80px 40px 40px 40px; /* Отступ сверху для кнопки */
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            height: 100%;
+        }
+
+        .teacher-avatar {
+            width: 150px;
+            height: 150px;
+            border-radius: 20px;
+            object-fit: cover;
+            border: 2px solid var(--accent-color);
+        }
+
+        .info-label {
+            color: #888;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .info-value {
+            font-size: 1rem;
+            font-weight: 500;
+            margin-bottom: 15px;
+        }
+
+        .subject-badge {
+            display: inline-block;
+            background: rgba(13, 110, 253, 0.1);
+            color: var(--accent-color);
+            border: 1px solid rgba(13, 110, 253, 0.2);
+            padding: 5px 12px;
+            border-radius: 8px;
+            margin: 0 5px 8px 0;
+            font-size: 0.85rem;
+        }
+
+        .table-section {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .main-content { padding: 80px 20px 20px 20px; }
+            .profile-header-card { flex-direction: column; text-align: center; }
+            .teacher-avatar { margin-bottom: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Кнопка вызова меню -->
+    <button class="menu-trigger btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- Выезжающее меню -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="sidebarMenu">
+        <div class="offcanvas-header">
+            <h3 class="text-primary fw-bold mb-0">ORBYTE <span class="text-white">SYSTEM</span></h3>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column">
+            <nav class="nav flex-column mb-auto">
+                <a href="/dashboard" class="nav-link"><i class="fas fa-home me-2"></i> Главная</a>
+                <a href="/teachers" class="nav-link active"><i class="fas fa-user-tie me-2"></i> Преподаватели</a>
+                <a href="/schedule" class="nav-link"><i class="fas fa-calendar-alt me-2"></i> Общее расписание</a>
+            </nav>
+            <div class="mt-4 pt-3 border-top border-secondary">
+                <a href="/logout" class="btn btn-outline-danger w-100">🚪 Выйти</a>
+            </div>
+        </div>
+    </div>
+
+    <main class="main-content">
+        <header class="mb-4">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/teachers" class="text-decoration-none">Преподаватели</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Профиль</li>
+                </ol>
+            </nav>
+            <h1 class="fw-bold">Личное дело</h1>
+        </header>
+
+        <div class="row g-4">
+            <!-- Основная инфа -->
+            <div class="col-12">
+                <div class="glass-card d-flex align-items-center gap-4 profile-header-card">
+                    <img src="{{ teacher.avatar or 'https://ui-avatars.com/api/?name=' + teacher.name }}" class="teacher-avatar" alt="Avatar">
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                            <div>
+                                <h2 class="fw-bold mb-1">{{ teacher.name }}</h2>
+                                <p class="text-primary mb-3">{{ teacher.role }}</p>
+                            </div>
+                            <span class="badge {% if teacher.status == 'В здании' %}bg-success{% else %}bg-secondary{% endif %} rounded-pill p-2 px-3">
+                                {{ teacher.status }}
+                            </span>
+                        </div>
+
+                        <div class="row mt-2">
+                            <div class="col-md-4">
+                                <span class="info-label">Email</span>
+                                <div class="info-value">{{ teacher.email }}</div>
+                            </div>
+                            <div class="col-md-4">
+                                <span class="info-label">Телефон</span>
+                                <div class="info-value">{{ teacher.phone }}</div>
+                            </div>
+                            <div class="col-md-4">
+                                <span class="info-label">Кабинет</span>
+                                <div class="info-value"><i class="fas fa-door-open text-primary me-1"></i> {{ teacher.room }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Дисциплины -->
+            <div class="col-md-6">
+                <div class="glass-card">
+                    <h5 class="fw-bold mb-4"><i class="fas fa-book-open text-primary me-2"></i> Дисциплины</h5>
+                    <div>
+                        {% for subject in subjects %}
+                        <span class="subject-badge">{{ subject }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Группы -->
+            <div class="col-md-6">
+                <div class="glass-card">
+                    <h5 class="fw-bold mb-4"><i class="fas fa-users text-primary me-2"></i> Группы и нагрузка</h5>
+                    <div class="list-group list-group-flush bg-transparent">
+                        {% for group in groups %}
+                        <div class="list-group-item bg-transparent border-secondary d-flex justify-content-between align-items-center px-0">
+                            <span>{{ group.name }}</span>
+                            <span class="text-muted small">{{ group.type }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Расписание -->
+            <div class="col-12">
+                <div class="table-section">
+                    <div class="p-4 border-bottom border-secondary d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-bold">📅 Расписание на сегодня</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Время</th>
+                                    <th>Дисциплина</th>
+                                    <th>Аудитория</th>
+                                    <th>Группа</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for lesson in schedule %}
+                                <tr>
+                                    <td class="ps-4 text-primary fw-bold">{{ lesson.time }}</td>
+                                    <td>{{ lesson.subject }}</td>
+                                    <td>{{ lesson.room }}</td>
+                                    <td>{{ lesson.group }}</td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="4" class="text-center py-4 text-muted">Пар на сегодня не запланировано</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Скрипт Bootstrap Bundle (необходим для работы выезда меню) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

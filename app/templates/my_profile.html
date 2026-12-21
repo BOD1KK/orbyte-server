@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OrbitSecure | Мой профиль</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --bg-deep: #020408;
+            --panel-bg: rgba(10, 20, 40, 0.7);
+            --accent-glow: #3b82f6;
+            --accent-dim: #1e40af;
+            --text-bright: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(59, 130, 246, 0.3);
+            --glass-shine: rgba(255, 255, 255, 0.05);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-bright);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .viewport {
+            height: 100vh;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scrollbar-width: none;
+        }
+        .viewport::-webkit-scrollbar { display: none; }
+
+        section {
+            height: 100vh;
+            scroll-snap-align: start;
+            padding: 25px 20px 100px 20px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .header-label {
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-size: 0.7rem;
+            color: var(--accent-glow);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+        }
+        .header-label::after {
+            content: ""; flex-grow: 1; height: 1px;
+            background: linear-gradient(90deg, var(--border-color), transparent);
+        }
+
+        .date-shifter {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 15px;
+            margin-bottom: 20px;
+        }
+        .shift-btn {
+            background: none;
+            border: none;
+            color: var(--accent-glow);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0 10px;
+        }
+        .current-date-display {
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .qr-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .qr-frame {
+            position: relative;
+            padding: 15px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            backdrop-filter: blur(10px);
+        }
+        #qrcode {
+            width: 200px;
+            height: 200px;
+            background: #fff;
+            padding: 10px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #qrcode img { width: 100%; height: 100%; }
+
+        .list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+        }
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            position: relative;
+            transition: 0.3s;
+        }
+        .card-accent {
+            position: absolute; left: 0; top: 0; height: 100%; width: 4px;
+            background: var(--accent-glow);
+        }
+        .card-num { color: var(--accent-glow); font-family: monospace; font-weight: bold; font-size: 0.8rem; }
+        .card-title { font-size: 1rem; font-weight: 600; margin: 4px 0; }
+        .card-sub { font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between; }
+
+        .bottom-bar {
+            position: fixed; bottom: 20px; left: 20px; right: 20px;
+            height: 70px; background: rgba(5, 10, 20, 0.9);
+            border: 1px solid var(--border-color); border-radius: 24px;
+            display: flex; justify-content: space-around; align-items: center;
+            backdrop-filter: blur(20px); z-index: 100;
+        }
+        .nav-btn {
+            flex: 1; text-align: center; color: var(--text-muted);
+            text-decoration: none; font-size: 0.6rem; text-transform: uppercase;
+            display: flex; flex-direction: column; gap: 4px;
+        }
+        .nav-btn.active { color: var(--accent-glow); }
+        .nav-btn svg { width: 20px; height: 20px; margin: 0 auto; stroke: currentColor; fill: none; stroke-width: 2; }
+
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: var(--accent-glow);
+            font-family: monospace;
+        }
+
+.admin-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    padding: 10px;
+}
+
+.admin-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 20px 10px;
+    text-align: center;
+    transition: 0.2s;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text-bright);
+}
+
+.admin-card:active {
+    transform: scale(0.95);
+    background: var(--accent-dim);
+}
+
+.admin-card svg {
+    width: 32px;
+    height: 32px;
+    stroke: var(--accent-glow);
+    fill: none;
+    stroke-width: 1.5;
+}
+
+.admin-card span {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+    </style>
+</head>
+<body>
+
+    <div class="viewport" id="scrollLayer">
+        <section id="page-entry">
+            <div class="header-label">Orbyte | Мой профиль</div>
+            <div class="qr-container">
+                <div class="qr-frame">
+                    <div id="qrcode"></div>
+                </div>
+                <div style="margin-top: 30px; text-align: center;">
+                    <h2 id="user-name">Загрузка...</h2>
+                    <p id="user-group" style="color: var(--accent-glow); font-family: monospace;">FETCHING...</p>
+                    <p id="user-role" style="font-size: 0.7rem; opacity: 0.6; margin-top: 5px;"></p>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-schedule">
+            <div class="header-label">Расписание</div>
+
+            <div class="date-shifter">
+                <button class="shift-btn" onclick="changeDate(-1)">«</button>
+                <div class="current-date-display" id="date-label">Загрузка...</div>
+                <button class="shift-btn" onclick="changeDate(1)">»</button>
+            </div>
+
+            <div id="schedule-loader" class="loader">SYNCING DATA...</div>
+            <div class="list-container" id="schedule-list"></div>
+        </section>
+
+        <section id="page-stats">
+    <div class="header-label">Действия</div>
+
+    <div class="admin-grid">
+        {% if session.get('role') == 'teacher' %}
+        <a href="/groups" class="admin-card">
+            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Группы</span>
+        </a>
+
+        <a href="/schedule" class="admin-card" onclick="scrollToPage('page-schedule', event)">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="18" y2="10"></line></svg>
+            <span>Расписание</span>
+        </a>
+
+        <a href="/students" class="admin-card">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            <span>Ученики</span>
+        </a>
+
+        <a href="/dashboard" class="admin-card">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span>Админ-панель</span>
+        </a>
+        </div>
+
+        <div id="meta-info" style="font-size: 0.7rem; color: var(--text-muted); padding: 20px; text-align: center; margin-top: auto;">
+           OrbitSecure Node: <span style="color: var(--accent-glow)">Blue-Terminal-01</span><br>
+           Uptime Status: <span style="color: #10b981">STABLE</span>
+        </div>
+          </section>
+        {% else %}
+        <div class="admin-card" style="grid-column: span 2; opacity: 0.6; cursor: default;">
+            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>Этот пункт в разработке</span>
+        </div>
+        {% endif %}
+
+    <nav class="bottom-bar">
+        <a href="#page-entry" class="nav-btn active" onclick="scrollToPage('page-entry', event)">
+            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>QR Код</span>
+        </a>
+        <a href="#page-schedule" class="nav-btn" onclick="scrollToPage('page-schedule', event)">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+            <span>Расписание</span>
+        </a>
+        <a href="#page-stats" class="nav-btn" onclick="scrollToPage('page-stats', event)">
+    <svg viewBox="0 0 24 24">
+        <circle cx="5.5" cy="5.5" r="1.5"></circle>
+        <circle cx="12" cy="5.5" r="1.5"></circle>
+        <circle cx="18.5" cy="5.5" r="1.5"></circle>
+        <circle cx="5.5" cy="12" r="1.5"></circle>
+        <circle cx="12" cy="12" r="1.5"></circle>
+        <circle cx="18.5" cy="12" r="1.5"></circle>
+        <circle cx="5.5" cy="18.5" r="1.5"></circle>
+        <circle cx="12" cy="18.5" r="1.5"></circle>
+        <circle cx="18.5" cy="18.5" r="1.5"></circle>
+    </svg>
+    <span>Действия</span>
+</a>
+    </nav>
+
+    <script>
+let currentDate = new Date();
+let userGroupName = "";
+const API_SCHEDULE = "http://127.0.0.1:5000/api/schedule";
+
+// 1. ЗАГРУЗКА ИНФО (Под твой прямой jsonify(find_user))
+async function fetchUserInfo() {
+    const nameEl = document.getElementById("user-name");
+    const groupEl = document.getElementById("user-group");
+
+    try {
+        const response = await fetch("/user-api/get-info", { method: "POST" });
+        const data = await response.json(); // Тут теперь сразу массив [id, name, ...]
+
+
+        if (Array.isArray(data)) {
+            if (nameEl) nameEl.innerText = data[1] || "Без имени";
+
+            userGroupName = data[4] || "";
+            if (groupEl) groupEl.innerText = `Группа: ${userGroupName}`;
+
+            fetchSchedule();
+        } else {
+            console.error("API вернул не массив:", data);
+        }
+    } catch (err) {
+        console.error("Profile Error:", err);
+        if (nameEl) nameEl.innerText = "Ошибка авторизации";
+    }
+}
+
+async function fetchUserQr() {
+    const qrContainer = document.getElementById("qrcode");
+    try {
+        const response = await fetch("/user-api/get-qr", { method: "POST" });
+        const data = await response.json();
+
+        if (data.msg === "succsess" && data.photo) {
+            const src = data.photo.startsWith('data:image') ? data.photo : `data:image/png;base64,${data.photo}`;
+            qrContainer.innerHTML = `<img src="${src}" alt="QR" style="width:100%; height:100%; object-fit:contain;">`;
+        }
+    } catch (err) {
+        console.error("QR Error:", err);
+        qrContainer.innerHTML = "!";
+    }
+}
+
+function formatDate(date) {
+    let d = String(date.getDate()).padStart(2, '0');
+    let m = String(date.getMonth() + 1).padStart(2, '0');
+    let y = date.getFullYear();
+    return `${d}-${m}-${y}`;
+}
+
+async function fetchSchedule() {
+    const dateStr = formatDate(currentDate);
+    const dateLabel = document.getElementById('date-label');
+    const list = document.getElementById('schedule-list');
+    const loader = document.getElementById('schedule-loader');
+
+    if (dateLabel) dateLabel.innerText = dateStr;
+    if (!userGroupName) return;
+
+    if (loader) loader.style.display = 'block';
+    if (list) list.innerHTML = '';
+
+    try {
+        const url = `${API_SCHEDULE}?group_id=${encodeURIComponent(userGroupName)}&date=${dateStr}`;
+        const response = await fetch(url);
+        const result = await response.json();
+
+        if (loader) loader.style.display = 'none';
+
+        if (result.status === "success" && Array.isArray(result.data)) {
+            if (result.data.length === 0) {
+                list.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-muted)">Пар нет</div>';
+            } else {
+                result.data.sort((a, b) => a.number - b.number).forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `
+                        <div class="card-accent"></div>
+                        <div class="card-num">ПАРА #${item.number}</div>
+                        <div class="card-title">${item.subject}</div>
+                        <div class="card-sub">
+                            <span>🚪 Каб. ${item.room}</span>
+                            <span style="color: var(--accent-glow)">ID: ${item.teacher_id}</span>
+                        </div>
+                    `;
+                    list.appendChild(card);
+                });
+            }
+        }
+    } catch (e) {
+        console.error("Schedule Load Error:", e);
+    }
+}
+
+// Общие функции
+function changeDate(days) {
+    currentDate.setDate(currentDate.getDate() + days);
+    fetchSchedule();
+}
+
+function scrollToPage(id, e) {
+    e.preventDefault();
+    document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+}
+
+window.onload = async () => {
+    await Promise.all([
+        fetchUserInfo(),
+        fetchUserQr()
+    ]);
+};
+    </script>
+</body>
+</html>

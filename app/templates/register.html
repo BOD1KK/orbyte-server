@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Orbyte System | Регистрация</title>
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#050505">
+
+    <style>
+        :root {
+            --bg: #050505;
+            --accent: #3b82f6;
+            --accent-teacher: #6366f1;
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.08);
+            --text-main: #ffffff;
+            --text-dim: #94a3b8;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Inter', -apple-system, system-ui, sans-serif;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header { margin-top: 20px; margin-bottom: 30px; }
+        .brand { color: var(--accent); font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 3px; }
+        h1 { font-size: 28px; margin: 5px 0; font-weight: 800; }
+
+        .role-selector {
+            display: flex;
+            background: var(--glass);
+            padding: 4px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            margin-bottom: 25px;
+        }
+        .role-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-dim);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            border-radius: 10px;
+            transition: 0.3s;
+        }
+        .role-btn.active { background: var(--accent); color: white; }
+
+        .step-content { display: none; animation: slideIn 0.4s ease-out forwards; }
+        .step-content.active { display: block; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-size: 10px; font-weight: 800; color: var(--text-dim); text-transform: uppercase; margin: 0 0 6px 8px; }
+        input, select, textarea {
+            width: 100%;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            color: white;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+        input:focus { border-color: var(--accent); outline: none; }
+
+        .camera-box {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            background: #000;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid var(--accent);
+            margin: 20px auto;
+            max-width: 320px;
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.2);
+        }
+        #video-preview { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+        .scan-overlay {
+            position: absolute;
+            inset: 0;
+            border: 4px solid rgba(59, 130, 246, 0.5);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .guide-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--glass);
+            border-radius: 20px;
+        }
+
+        .guide-text { text-align: center; margin-bottom: 20px; }
+        .guide-text h3 { margin: 0 0 5px 0; font-size: 18px; }
+        .guide-text p { color: var(--text-dim); font-size: 14px; margin: 0; }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: var(--glass);
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .main-button {
+            width: 100%;
+            padding: 18px;
+            border-radius: 16px;
+            border: none;
+            font-weight: 800;
+            text-transform: uppercase;
+            font-size: 13px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: 0.3s;
+            background: var(--accent);
+            color: white;
+            margin-top: auto;
+        }
+        .main-button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .main-button:active { transform: scale(0.98); }
+        .main-button.secondary { background: var(--glass); color: var(--text-dim); margin-top: 10px; }
+
+        .success-anim { text-align: center; padding: 40px 0; }
+        .success-icon { font-size: 60px; color: #10b981; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div class="brand">ORBYTE SECURITY</div>
+        <h1>Создать аккаунт</h1>
+    </header>
+
+    <div id="step-1" class="step-content active">
+        <div class="role-selector">
+            <button class="role-btn active" id="btn-role-user" onclick="setRole('user')">Ученик</button>
+            <button class="role-btn" id="btn-role-teacher" onclick="setRole('teacher')">Преподаватель</button>
+        </div>
+
+        <form id="main-data-form">
+            <div id="fields-container"></div>
+            <button type="button" class="main-button" onclick="goToBiometrics()">Далее: FaceID</button>
+        </form>
+        <div class="app-container" style="margin-top: 10px;">
+        Есть аккаунт? <a href="/login" style="color: var(--accent); text-decoration: none; font-weight: 0;">Войти</a>
+    </div>
+    </div>
+
+    <div id="step-2" class="step-content">
+        <div class="progress-container">
+            <div class="progress-fill" id="scan-progress"></div>
+        </div>
+
+        <div class="guide-icon" id="instruction-svg">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+        </div>
+
+        <div class="guide-text">
+            <h3 id="guide-title">Посмотрите прямо</h3>
+            <p id="guide-desc">Держите лицо в центре круга</p>
+        </div>
+
+        <div class="camera-box">
+            <video id="video-preview" autoplay playsinline muted></video>
+            <div class="scan-overlay"></div>
+        </div>
+
+        <button class="main-button" id="snap-btn" onclick="takeSnapshot()">Сделать фото</button>
+        <button class="main-button secondary" id="back-btn" onclick="prevStep()">Назад</button>
+    </div>
+
+    <div id="step-3" class="step-content">
+        <div class="success-anim">
+            <div class="success-icon">✓</div>
+            <h2>Готово!</h2>
+            <p id="success-msg">Ваши данные и биометрия успешно отправлены.</p>
+        </div>
+        <button class="main-button" onclick="location.reload()">Вернуться</button>
+    </div>
+</div>
+
+<script>
+    let currentRole = 'user';
+    let currentSnap = 0;
+    const totalSnaps = 5;
+    let photos = [];
+    let stream = null;
+
+    const instructions = [
+        { title: "Прямо", desc: "Смотрите прямо в камеру" },
+        { title: "Наклон влево", desc: "Слегка наклоните голову влево" },
+        { title: "Наклон вправо", desc: "Слегка наклоните голову вправо" },
+        { title: "Улыбнитесь", desc: "Мы проверяем живость лица" },
+        { title: "Закройте глаза", desc: "Финальный этап проверки" }
+    ];
+
+    const fields = {
+        user: [
+            { label: 'ФИО', name: 'name', type: 'text', placeholder: 'Иванов Иван' },
+            { label: 'Пол', name: 'gender', type: 'select', options: ['Мужской', 'Женский'] },
+            { label: 'Дата рождения', name: 'birth', type: 'date' },
+            { label: 'Группа', name: 'group', type: 'text' },
+            { label: 'Курс', name: 'course', type: 'number' },
+            { label: 'Логин', name: 'login', type: 'text' },
+            { label: 'Пароль', name: 'pw', type: 'password' },
+            { label: 'Заметка', name: 'note', type: 'textarea' }
+        ],
+        teacher: [
+            { label: 'ФИО', name: 'name', type: 'text' },
+            { label: 'Пол', name: 'gender', type: 'select', options: ['male', 'female'] },
+            { label: 'Дата рождения', name: 'birth', type: 'date' },
+            { label: 'Специализация', name: 'specialization', type: 'text' },
+            { label: 'Кабинет', name: 'room', type: 'text' },
+            { label: 'Логин', name: 'login', type: 'text' },
+            { label: 'Пароль', name: 'pw', type: 'password' },
+            { label: 'Описание', name: 'description', type: 'textarea' }
+        ]
+    };
+
+    function setRole(role) {
+        currentRole = role;
+        document.getElementById('btn-role-user').classList.toggle('active', role === 'user');
+        document.getElementById('btn-role-teacher').classList.toggle('active', role === 'teacher');
+        renderFields();
+    }
+
+    function renderFields() {
+        const container = document.getElementById('fields-container');
+        container.innerHTML = fields[currentRole].map(f => {
+            let input = '';
+            if(f.type === 'select') {
+                input = `<select name="${f.name}">${f.options.map(o => `<option value="${o}">${o}</option>`).join('')}</select>`;
+            } else if(f.type === 'textarea') {
+                input = `<textarea name="${f.name}" rows="2"></textarea>`;
+            } else {
+                input = `<input type="${f.type}" name="${f.name}" placeholder="${f.placeholder || ''}" required>`;
+            }
+            return `<div class="form-group"><label>${f.label}</label>${input}</div>`;
+        }).join('');
+    }
+
+    async function goToBiometrics() {
+        const form = document.getElementById('main-data-form');
+        if(!form.checkValidity()) {
+            alert("Заполни все поля!");
+            return;
+        }
+        document.getElementById('step-1').classList.remove('active');
+        document.getElementById('step-2').classList.add('active');
+
+        // Сброс состояния съемки при входе
+        currentSnap = 0;
+        photos = [];
+        updateInstruction();
+
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 640 } });
+            document.getElementById('video-preview').srcObject = stream;
+        } catch (e) {
+            alert("Камера недоступна.");
+        }
+    }
+
+    function prevStep() {
+        if(stream) stream.getTracks().forEach(t => t.stop());
+        document.getElementById('step-2').classList.remove('active');
+        document.getElementById('step-1').classList.add('active');
+    }
+
+    function updateInstruction() {
+        const data = instructions[currentSnap] || instructions[0];
+        document.getElementById('guide-title').innerText = data.title;
+        document.getElementById('guide-desc').innerText = data.desc;
+        document.getElementById('scan-progress').style.width = (currentSnap / totalSnaps * 100) + "%";
+    }
+
+    function takeSnapshot() {
+        const video = document.getElementById('video-preview');
+        const canvas = document.createElement('canvas');
+        canvas.width = 480;
+        canvas.height = 480;
+        const ctx = canvas.getContext('2d');
+        const size = Math.min(video.videoWidth, video.videoHeight);
+        ctx.drawImage(video, (video.videoWidth - size)/2, (video.videoHeight - size)/2, size, size, 0, 0, 480, 480);
+
+        photos.push(canvas.toDataURL('image/jpeg', 0.8));
+        currentSnap++;
+
+        if(currentSnap < totalSnaps) {
+            updateInstruction();
+        } else {
+            document.getElementById('scan-progress').style.width = "100%";
+            finishRegistration();
+        }
+    }
+
+    async function finishRegistration() {
+        const btn = document.getElementById('snap-btn');
+        const backBtn = document.getElementById('back-btn');
+        const form = document.getElementById('main-data-form');
+
+        btn.disabled = true;
+        backBtn.style.display = 'none';
+        btn.innerText = "Анализ FaceID...";
+
+        const formData = new FormData(form);
+        const payload = Object.fromEntries(formData.entries());
+        payload.type = currentRole;
+        payload.photo = photos;
+
+        const sendRequest = async () => {
+            let delay = 1000;
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch('/user-api/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+
+                    // Если ошибка анализа фото (например 422 Unprocessable Entity)
+                    if (response.status === 422) {
+                        throw new Error(result.msg || "Лицо не распознано. Попробуйте еще раз в хорошо освещенном месте.");
+                    }
+
+                    if (response.ok) return result;
+                    throw new Error(result.msg || "Ошибка сервера");
+                } catch (err) {
+                    // Если это ошибка биометрии — не повторяем циклом, а выкидываем в catch
+                    if (err.message.includes("Лицо не распознано")) throw err;
+
+                    if (i === 4) throw err;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        };
+
+        try {
+            await sendRequest();
+            document.getElementById('step-2').classList.remove('active');
+            document.getElementById('step-3').classList.add('active');
+            if(stream) stream.getTracks().forEach(t => t.stop());
+        } catch (error) {
+            alert(`Ошибка анализа: ${error.message}`);
+
+            // СБРОС ТОЛЬКО ФОТО ПРИ ОШИБКЕ АНАЛИЗА
+            currentSnap = 0;
+            photos = [];
+            btn.disabled = false;
+            backBtn.style.display = 'block';
+            btn.innerText = "Переснять FaceID";
+            updateInstruction();
+        }
+    }
+
+    renderFields();
+</script>
+</body>
+</html>

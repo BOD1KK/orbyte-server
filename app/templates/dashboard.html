@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orbyte system - Панель управления</title>
+    <!-- Локальный Bootstrap -->
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Локальный FontAwesome -->
+    <link href="{{ url_for('static', filename='fontawesome/css/all.min.css') }}" rel="stylesheet">
+
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --accent-color: #0d6efd;
+            --bg-main: #080808;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.07);
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: #e0e0e0;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            background: #111;
+            border-right: 1px solid #222;
+            z-index: 1000;
+            padding: 2rem 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 40px;
+            transition: all 0.3s ease;
+        }
+
+        /* Glass Cards */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-8px);
+            background: rgba(13, 110, 253, 0.1);
+            border-color: var(--accent-color);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+        }
+
+        .card-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .stat-value { font-size: 2rem; font-weight: 800; color: #fff; margin: 5px 0; }
+        .card-title { font-weight: 600; text-transform: uppercase; font-size: 0.75rem; color: #888; letter-spacing: 1.5px; }
+        .card-desc { font-size: 0.8rem; color: #666; line-height: 1.2; }
+        .coming-soon { opacity: 0.5; cursor: not-allowed; }
+
+        /* Таблица */
+        .log-section {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-top: 2rem;
+        }
+
+        .table td, .table th { padding: 1rem; border-color: #222; vertical-align: middle; }
+        .badge-status { padding: 0.5em 1em; border-radius: 50px; font-size: 0.7rem; font-weight: 600; }
+
+        /* --- MOBILE ADAPTIVITY --- */
+        @media (max-width: 992px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                padding: 1rem;
+                border-right: none;
+                border-bottom: 1px solid #222;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .sidebar h2 { font-size: 1.2rem; margin-bottom: 1rem !important; text-align: center; }
+
+            .sidebar nav {
+                flex-direction: row !important;
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+
+            .sidebar .nav-link {
+                margin-bottom: 0 !important;
+                font-size: 0.85rem;
+                padding: 8px 12px;
+            }
+
+            .sidebar hr, .sidebar .btn-outline-danger {
+                display: none; 
+            }
+
+            .stat-value { font-size: 1.5rem; }
+            .card-icon { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar d-flex flex-column">
+        <h2 class="text-primary fw-bold mb-4">ORBYTE <span class="text-white">SYSTEM</span></h2>
+
+        <nav class="nav nav-pills flex-column mb-auto">
+            <a href="/dashboard" class="nav-link active mb-2">🏠 Главная</a>
+            {% if session['role'] == 'teacher' %}
+            <a href="/my-profile" class="nav-link text-white mb-2">Мой профиль</a>
+            {% endif %}
+            <a href="/login" class="nav-link text-danger d-lg-none">🚪 Выход</a>
+        </nav>
+
+        <hr class="d-none d-lg-block">
+        <a href="/login" class="btn btn-outline-danger w-100 d-none d-lg-block">🚪 Выйти</a>
+    </aside>
+
+    <main class="main-content">
+        <header class="mb-5">
+            <h4 class="text-muted mb-1">Центр управления</h4>
+            <h1 class="fw-bold">Привет, {{ user_name }}!</h1>
+        </header>
+
+        {% if session['role'] == 'admin' or  session['role'] == 'teacher' %}
+        <div class="row g-3 g-lg-4 mb-5">
+            <div class="col-6 col-md-3">
+                <a href="/groups" class="glass-card">
+                    <span class="card-icon">📁</span>
+                    <div class="card-title">Группы</div>
+                    <div class="stat-value">{{ groups_count }}</div>
+                    <div class="card-desc d-none d-sm-block">Управление классами</div>
+                </a>
+            </div>
+            <div class="col-6 col-md-3">
+                <a href="/students" class="glass-card">
+                    <span class="card-icon">🎓</span>
+                    <div class="card-title">Ученики</div>
+                    <div class="stat-value">{{ students_count }}</div>
+                    <div class="card-desc d-none d-sm-block">База данных лиц</div>
+                </a>
+            </div>
+            <div class="col-6 col-md-3">
+                <a href="/teachers" class="glass-card">
+                    <span class="card-icon">👨‍🏫</span>
+                    <div class="card-title">Учителя</div>
+                    <div class="stat-value">{{ teachers_count }}</div>
+                    <div class="card-desc d-none d-sm-block">Доступ и профили</div>
+                </a>
+            </div>
+            <div class="col-6 col-md-3">
+                <a href="/admins" class="glass-card">
+                    <span class="card-icon">🔐</span>
+                    <div class="card-title">Админы</div>
+                    <div class="stat-value">{{ admins_count }}</div>
+                    <div class="card-desc d-none d-sm-block">Права доступа</div>
+                </a>
+            </div>
+            <!-- Дополнительные карточки -->
+            <div class="col-6 col-md-3">
+                <a href="/schedule" class="glass-card">
+                    <span class="card-icon">📊</span>
+                    <div class="card-title">Расписание</div>
+                    <div class="stat-value"></div>
+                    <div class="card-desc d-none d-sm-block">Расписание всех групп</div>
+                </a>
+            </div>
+            <div class="col-6 col-md-3">
+                <a href="/register_panel" class="glass-card">
+                    <span class="card-icon">🔐</span>
+                    <div class="card-title">Регистрация пользователя</div>
+                    <div class="stat-value"></div>
+                    <div class="card-desc d-none d-sm-block">Студент/преподаватель/администратор</div>
+                </a>
+            </div>
+            <div class="col-6 col-md-3">
+                <a href="/stats" class="glass-card">
+                    <span class="card-icon">📊</span>
+                    <div class="card-title">Статистика</div>
+                    <div class="stat-value">📈</div>
+                    <div class="card-desc d-none d-sm-block">Метрики</div>
+                </a>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="glass-card coming-soon">
+                    <span class="card-icon">🎥</span>
+                    <div class="card-title">Терминал</div>
+                    <div class="stat-value">📡</div>
+                    <div class="card-desc text-warning d-none d-sm-block">SOON</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="log-section">
+            <div class="p-3 p-lg-4 border-bottom border-secondary d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">🕒 Поток событий</h5>
+                <span class="badge bg-success rounded-pill">Live</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Имя</th>
+                            <th>Группа</th>
+                            <th>Статус</th>
+                            <th class="d-none d-md-table-cell">Время</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td class="fw-bold">{{ log.name }}</td>
+                            <td>{{ log.user_group }}</td>
+                            <td>
+                                <span class="badge-status {% if log.status == 'Вошел' %}bg-success{% else %}bg-info{% endif %}">
+                                    {{ log.status }}
+                                </span>
+                            </td>
+                            <td class="text-muted d-none d-md-table-cell">{{ log.timestamp }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center py-5 text-muted">Событий нет...</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="row g-4">
+            <div class="col-12 col-md-7">
+                <div class="glass-card align-items-start text-start p-4 p-lg-5">
+                    <h3 class="mb-4">📅 Мое расписание</h3>
+                    <p class="fs-5 text-primary">{{ schedule|default('Пар на сегодня нет') }}</p>
+                </div>
+            </div>
+            <div class="col-12 col-md-5">
+                <div class="glass-card align-items-start text-start p-4 p-lg-5">
+                    <h3 class="mb-4">🔔 Уведомления</h3>
+                    <div class="alert alert-primary bg-primary bg-opacity-10 border-0 text-white w-100">
+                        {{ notification|default('Новых сообщений нет') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </main>
+
+</body>
+</html>

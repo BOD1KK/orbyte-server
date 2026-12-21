@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru" data_bs_theme="dark"> <head>
+    <meta charset="UTF-8">
+    <meta name='viewport' content="width=widht-device, initil-scale=1.0">
+    <title>Orbyte System - вход</title>
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+
+
+    <link href="{{ url_for('static', filename='fontawesome/css/all.min.css') }}" rel="stylesheet">
+
+    <style>
+        body {
+            background-color: #0f0f0f; /* Еще более глубокий черный */
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            padding: 30px;
+            border-radius: 15px;
+            background: #1e1e1e;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+        }
+    </style>
+</head>
+<body>
+<div class="login-card">
+    <h2 class="text-center mb-4 text-primary">Orbyte System</h2>
+      <p class="text-center text-secondary">Панель управления доступом</p>
+
+        <form action="/login-admin" method="POST">
+            <div class="mb-3">
+                <label class="form-label">Логин Администратора</label>
+                <input type="text" name="username" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Пароль</label>
+                <input type="password" name="password" class="form-control" required>
+
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-2 mt-3">Войти в систему</button>
+            <button type="button" class="btn btn-primary w-100 py-2 mt-3" onclick="location.href='/register'">Нет аккаунта? Регистрация</button>
+
+        </form>
+
+        <div class="mt-4 text-center">
+            <small class="text-muted">&copy 2026 Orbyte System</small>
+        </div>
+</div>
+</body>
+</html>

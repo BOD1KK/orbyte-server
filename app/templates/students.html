@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Orbyte System | Все ученики</title>
+    <!-- Локальный Bootstrap -->
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+
+    <link href="{{ url_for('static', filename='fontawesome/css/all.min.css') }}" rel="stylesheet">
+
+    <style>
+        body { background-color: #080808; color: #e0e0e0; padding: 40px; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 20px;
+            padding: 2rem;
+        }
+        .search-input {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(13, 110, 253, 0.3);
+            color: white;
+            border-radius: 10px;
+            padding: 12px 20px;
+        }
+        .search-input:focus { background: rgba(255,255,255,0.1); color: white; border-color: #0d6efd; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="fw-bold">База учеников</h1>
+            <a href="/dashboard" class="btn btn-outline-secondary">← На панель</a>
+        </div>
+
+        <div class="mb-4">
+            <input type="text" id="studentSearch" class="form-control search-input" placeholder="Введите ФИО или группу для быстрого поиска...">
+        </div>
+
+        <div class="glass-panel">
+            <table class="table table-dark table-hover align-middle" id="studentsTable">
+                <thead>
+                    <tr class="text-muted small">
+                        <th>ФИО</th>
+                        <th>Группа</th>
+                        <th>Курс</th>
+                        <th>Статус</th>
+                        <th class="text-end">Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students %}
+                    <tr>
+                        <td class="fw-bold">{{ s.name }}</td>
+                        <td><span class="badge bg-secondary">{{ s.user_group }}</span></td>
+                        <td>{{ s.course }} курс</td>
+                        <td>
+                            {% if s.status == "Вошел" %}
+                                <span class="text-success">● В здании</span>
+                            {% else %}
+                                <span class="text-muted">○ Отсутствует</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="/user/{{ s.id }}" class="btn btn-sm btn-primary px-3">Профиль</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Скрипт для мгновенного поиска по таблице
+        document.getElementById('studentSearch').addEventListener('keyup', function() {
+            let filter = this.value.toLowerCase();
+            let rows = document.querySelectorAll('#studentsTable tbody tr');
+            rows.forEach(row => {
+                let text = row.innerText.toLowerCase();
+                row.style.display = text.includes(filter) ? '' : 'none';
+            });
+        });
+    </script>
+</body>
+</html>

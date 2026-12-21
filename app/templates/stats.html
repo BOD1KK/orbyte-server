@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orbit Analytic PRO</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr.min.css') }}">
+
+    <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/flatpickr.js') }}"></script>
+
+    <style>
+        body { background-color: #050505; color: #e0e0e0; font-family: 'Inter', sans-serif; padding-bottom: 50px; }
+
+        .main-header {
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            padding: 24px;
+            height: 100%;
+            transition: 0.3s;
+        }
+        .stat-card:hover { border-color: #0d6efd; background: rgba(255, 255, 255, 0.04); }
+
+        .kpi-title { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+        .kpi-value { font-size: 2.8rem; font-weight: 800; margin: 10px 0; letter-spacing: -1px; }
+
+        .btn-back {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ccc;
+            border-radius: 12px;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+        .btn-back:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+        .nav-pills .nav-link { border-radius: 50px; color: #888; padding: 10px 25px; font-weight: 600; transition: 0.2s; }
+        .nav-pills .nav-link.active { background-color: #0d6efd !important; color: white; box-shadow: 0 4px 15px rgba(13, 110, 253, 0.3); }
+
+        #loader-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); display: none; align-items: center;
+            justify-content: center; z-index: 10000; backdrop-filter: blur(5px);
+        }
+        .spinner-border { width: 3rem; height: 3rem; color: #0d6efd; }
+
+        .group-row {
+            padding: 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .text-primary-gradient {
+            background: linear-gradient(to right, #0d6efd, #00f2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .pdf-section {
+            margin-top: 80px;
+            padding: 40px;
+            border-radius: 30px;
+            background: linear-gradient(145deg, rgba(255,255,255,0.01), rgba(255,255,255,0.03));
+            border: 1px solid rgba(255,255,255,0.05);
+            text-align: center;
+        }
+
+        .btn-export-pdf {
+            background: linear-gradient(45deg, #ff416c, #ff4b2b);
+            border: none;
+            color: white;
+            padding: 15px 35px;
+            border-radius: 15px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 65, 108, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .btn-export-pdf:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 65, 108, 0.5);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+<div id="loader-overlay"><div class="spinner-border" role="status"></div><h4 class="ms-3">Загрузка аналитики...</h4></div>
+
+<header class="main-header">
+    <div class="container-fluid px-4">
+        <div class="row align-items-center">
+            <!-- Лево: Назад и Лого -->
+            <div class="col-lg-3 d-flex align-items-center gap-3">
+                <a href="/dashboard" class="btn-back">
+                    <i class="fa-solid fa-arrow-left"></i> Назад
+                </a>
+                <h3 class="fw-bold m-0 text-primary-gradient">Orbyte  Аналитика</h3>
+            </div>
+
+            <!-- Центр: Периоды -->
+            <div class="col-lg-6">
+                <div class="d-flex justify-content-center align-items-center gap-4">
+                    <div class="text-center">
+                        <div class="kpi-title mb-1" style="font-size: 0.55rem; opacity: 0.6;">ИСТОРИЯ</div>
+                        <div class="bg-dark p-1 rounded-pill border border-secondary border-opacity-25 d-flex align-items-center">
+                            <ul class="nav nav-pills" id="periodTabs">
+                                <li class="nav-item"><button class="nav-link py-1 px-3" data-period="year">Год</button></li>
+                                <li class="nav-item"><button class="nav-link active py-1 px-3" data-period="month">Месяц</button></li>
+                                <li class="nav-item"><button class="nav-link py-1 px-3" data-period="week">Неделя</button></li>
+                                <li class="nav-item"><button class="nav-link py-1 px-3" data-period="day">Сегодня</button></li>
+                            </ul>
+                            <button id="calendarBtn" class="btn btn-link text-secondary p-1 ms-1">📅</button>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <div class="kpi-title mb-1" style="font-size: 0.55rem; color: #a18cd1;">ПРОГНОЗ</div>
+                        <div class="bg-dark p-1 rounded-pill border border-purple border-opacity-25" style="border-color: rgba(161, 140, 209, 0.4) !important;">
+                            <ul class="nav nav-pills" id="forecastTabs">
+                                <li class="nav-item"><button class="nav-link py-1 px-3" data-period="f_day">День</button></li>
+                                <li class="nav-item"><button class="nav-link py-1 px-3" data-period="f_month">Месяц</button></li>
+                                <li class="nav-item"><button class="nav-link py-1 px-3" data-period="f_year">Год</button></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Право: Скрытый инпут -->
+            <div class="col-lg-3 text-end">
+                <input type="text" id="dateRange" style="position: absolute; visibility: hidden; width: 0;">
+
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="container-fluid px-4">
+    <div class="row g-4 mb-5 text-center">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="kpi-title">Общая явка</div>
+                <div class="kpi-value text-primary" id="kpi-attendance">--%</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="kpi-title">Опоздания (всего)</div>
+                <div class="kpi-value text-warning" id="kpi-lates">--</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card border-info border-opacity-25">
+                <div class="kpi-title">Всего студентов</div>
+                <div class="kpi-value text-info" id="kpi-total">--</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="kpi-title">Всего посещений</div>
+                <div class="kpi-value text-success" id="kpi-visits">--</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-lg-8">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between mb-4">
+                    <h5 class="fw-bold">Динамика посещаемости (%)</h5>
+                </div>
+                <canvas id="mainChart" height="135"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="stat-card">
+                <h5 class="fw-bold mb-4">🏆 ТОП ГРУПП (Явка)</h5>
+                <div id="top-groups-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4 text-center">
+            <div class="stat-card">
+                <h5 class="fw-bold mb-4 text-start">Аналитика по курсам</h5>
+                <canvas id="courseRadarChart"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-4 text-center">
+            <div class="stat-card">
+                <h5 class="fw-bold mb-4 text-start">Гендерный состав</h5>
+                <div style="max-width: 250px; margin: 0 auto;">
+                    <canvas id="genderDonutChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="stat-card border-danger border-opacity-10">
+                <h5 class="fw-bold mb-4 text-danger">⚠️ НИЗКАЯ ЯВКА</h5>
+                <div id="worst-groups-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Новая секция отчета -->
+    <div class="pdf-section mb-5">
+        <h3 class="fw-bold">Сформировать отчет</h3>
+        <p class="text-muted mb-4">Вы можете выгрузить детальную статистику за выбранный период в формате PDF для печати или презентации.</p>
+        <button id="downloadPdfBtn" class="btn btn-export-pdf">
+            <i class="fa-solid fa-file-pdf"></i> СКАЧАТЬ ОТЧЕТ В PDF
+        </button>
+    </div>
+</div>
+
+<script>
+    let currentData = null;
+    let currentDates = { start: '', end: '', period: 'month' };
+
+    // 1. Инициализация графиков
+    const ctxMain = document.getElementById('mainChart').getContext('2d');
+    let mainChart = new Chart(ctxMain, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Явка',
+                data: [],
+                borderColor: '#00f2fe',
+                backgroundColor: 'rgba(0, 242, 254, 0.1)',
+                tension: 0.4,
+                fill: true,
+                pointRadius: 4,
+                borderWidth: 3
+            }]
+        },
+        options: {
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            if (!currentData || !currentData.timeline_data) return `Явка: ${context.raw}%`;
+                            const d = currentData.timeline_data[context.dataIndex];
+                            if (!d) return `Явка: ${context.raw}%`;
+                            return [
+                                `Явка: ${d.y}%`,
+                                `Пришло: ${d.presents} чел.`,
+                                `Опоздало: ${d.lates} чел.`,
+                                `Прогуляло: ${d.absents} чел.`
+                            ];
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.05)' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    const ctxCourse = document.getElementById('courseRadarChart').getContext('2d');
+    let courseChart = new Chart(ctxCourse, {
+        type: 'radar',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Явка по курсам (%)',
+                data: [],
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13, 110, 253, 0.2)',
+                pointBackgroundColor: '#0d6efd'
+            }]
+        },
+        options: {
+            scales: { r: { angleLines: { color: 'rgba(255,255,255,0.1)' }, grid: { color: 'rgba(255,255,255,0.1)' }, pointLabels: { color: '#888' }, suggestMin: 0, suggestMax: 100 } }
+        }
+    });
+
+    const ctxGender = document.getElementById('genderDonutChart').getContext('2d');
+    let genderChart = new Chart(ctxGender, {
+        type: 'doughnut',
+        data: {
+            labels: ['Мужчины', 'Женщины'],
+            datasets: [{
+                data: [],
+                backgroundColor: ['#0d6efd', '#f73378'],
+                borderWidth: 0
+            }]
+        },
+        options: { cutout: '70%', plugins: { legend: { position: 'bottom', labels: { color: '#888', usePointStyle: true } } } }
+    });
+
+    // 2. Единая функция обновления данных
+    async function updateStats(start, end, period = 'month') {
+        const loader = document.getElementById('loader-overlay');
+        currentDates = { start, end, period };
+        if (loader) loader.style.display = 'flex';
+
+        try {
+            const url = `/api/analytics/global_stats?start=${start}&end=${end}&period=${period}`;
+            const response = await fetch(url);
+            const data = await response.json();
+
+            if (data.error) {
+                console.error("Ошибка API: " + data.error);
+                return;
+            }
+
+            currentData = data;
+
+            document.getElementById('kpi-visits').innerText = (data.total_visits || 0).toLocaleString();
+            document.getElementById('kpi-attendance').innerText = (data.attendance_total || 0) + '%';
+            document.getElementById('kpi-lates').innerText = (data.lates_total || 0).toLocaleString();
+            document.getElementById('kpi-total').innerText = data.total_students || 0;
+
+            const isForecast = period.startsWith('f_');
+
+            mainChart.data.labels = data.timeline_labels || [];
+            mainChart.data.datasets[0].data = (data.timeline_data || []).map(item => item.y);
+            mainChart.data.datasets[0].borderColor = isForecast ? '#a18cd1' : '#00f2fe';
+            mainChart.data.datasets[0].backgroundColor = isForecast ? 'rgba(161, 140, 209, 0.1)' : 'rgba(0, 242, 254, 0.1)';
+            mainChart.update();
+
+            if (data.course_data) {
+                courseChart.data.labels = data.course_data.labels;
+                courseChart.data.datasets[0].data = data.course_data.values;
+                courseChart.update();
+            }
+
+            if (data.gender_data) {
+                genderChart.data.datasets[0].data = data.gender_data;
+                genderChart.update();
+            }
+
+            renderGroupsList('top-groups-list', data.top_groups, 'text-success');
+            renderGroupsList('worst-groups-list', data.worst_groups, 'text-danger');
+
+        } catch (e) {
+            console.error("Критическая ошибка фронтенда:", e);
+        } finally {
+            if (loader) loader.style.display = 'none';
+        }
+    }
+
+    // ЛОГИКА СКАЧИВАНИЯ PDF
+    document.getElementById('downloadPdfBtn').addEventListener('click', function() {
+        if (!currentDates.start && !currentDates.period.startsWith('f_')) {
+            return;
+        }
+
+        const btn = this;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ФОРМИРУЕМ...';
+        btn.disabled = true;
+
+        const url = `/api/export_pdf?start=${currentDates.start}&end=${currentDates.end}&period=${currentDates.period}`;
+        window.location.href = url;
+
+        setTimeout(() => {
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+        }, 3000);
+    });
+
+    // 3. Обработка кнопок ИСТОРИИ
+    document.querySelectorAll('#periodTabs .nav-link').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('#forecastTabs .nav-link, #periodTabs .nav-link').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+
+            const period = this.dataset.period;
+            const now = new Date();
+            let start = '', end = '';
+
+            if (period === 'day') {
+                start = now.toLocaleDateString('sv-SE');
+                end = start;
+            } else if (period === 'week') {
+                const lastWeek = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                start = lastWeek.toLocaleDateString('sv-SE');
+                end = now.toLocaleDateString('sv-SE');
+            } else if (period === 'month') {
+                start = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+                end = now.toLocaleDateString('sv-SE');
+            } else if (period === 'year') {
+                start = `${now.getFullYear()}-01-01`;
+                end = `${now.getFullYear()}-12-31`;
+            }
+
+            if (typeof fp !== 'undefined') fp.setDate([start, end]);
+            updateStats(start, end, period);
+        });
+    });
+
+    // 4. Обработка кнопок ПРОГНОЗА
+    document.querySelectorAll('#forecastTabs .nav-link').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('#periodTabs .nav-link, #forecastTabs .nav-link').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            updateStats('', '', this.dataset.period);
+        });
+    });
+
+    // 5. Вспомогательные функции
+    const fp = flatpickr("#dateRange", {
+        mode: "range",
+        locale: "ru",
+        dateFormat: "Y-m-d",
+        onClose: function(selectedDates) {
+            if (selectedDates.length === 2) {
+                const s = selectedDates[0].toLocaleDateString('sv-SE');
+                const e = selectedDates[1].toLocaleDateString('sv-SE');
+                updateStats(s, e, 'custom');
+            }
+        }
+    });
+
+    document.getElementById('calendarBtn').addEventListener('click', () => fp.open());
+
+    function renderGroupsList(containerId, groups, colorClass) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = (groups && groups.length) ? '' : '<div class="text-muted small">Нет данных</div>';
+        if (groups) {
+            groups.forEach(g => {
+                container.innerHTML += `
+                    <div class="group-row">
+                        <span class="fw-bold">${g.name}</span>
+                        <span class="${colorClass} fw-800">${g.rate}%</span>
+                    </div>`;
+            });
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const now = new Date();
+        const start = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+        const end = now.toLocaleDateString('sv-SE');
+        updateStats(start, end, 'month');
+    });
+</script>
+</body>
+</html>

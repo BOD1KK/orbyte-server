@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Orbyte System | Вход</title>
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#050505">
+
+    <style>
+        :root {
+            --bg: #050505;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.5);
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.08);
+            --text-main: #ffffff;
+            --text-dim: #94a3b8;
+            --error: #ef4444;
+            --success: #10b981;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Inter', -apple-system, system-ui, sans-serif;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        header { margin-top: 40px; margin-bottom: 30px; text-align: left; }
+        .brand { color: var(--accent); font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 3px; }
+        h1 { font-size: 28px; margin: 5px 0; font-weight: 800; }
+
+        .auth-section { display: none; animation: fadeIn 0.4s ease-out forwards; }
+        .auth-section.active { display: flex; flex-direction: column; flex-grow: 1; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-size: 10px; font-weight: 800; color: var(--text-dim); text-transform: uppercase; margin: 0 0 8px 8px; }
+        input {
+            width: 100%;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            color: white;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+        input:focus { border-color: var(--accent); outline: none; background: rgba(255,255,255,0.05); }
+
+        .main-button {
+            width: 100%;
+            padding: 18px;
+            border-radius: 16px;
+            border: none;
+            font-weight: 800;
+            text-transform: uppercase;
+            font-size: 13px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: 0.3s;
+            background: var(--accent);
+            color: white;
+            margin-top: auto;
+        }
+        .main-button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .status-msg {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-top: 20px;
+            min-height: 24px;
+            transition: color 0.3s;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div class="brand">ORBYTE SECURITY</div>
+        <h1>Вход в систему</h1>
+    </header>
+
+    <div id="section-pass" class="auth-section active">
+        <div class="form-group">
+            <label>Логин</label>
+            <input type="text" id="login-input" placeholder="Введите ваш ID" autocomplete="username">
+        </div>
+        <div class="form-group">
+            <label>Пароль</label>
+            <input type="password" id="pass-input" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <div class="status-msg" id="pass-status"></div>
+        <button class="main-button" id="pass-btn" onclick="handlePassLogin()">Войти</button>
+    </div>
+
+    <div class="status-msg" style="margin-top: 40px;">
+        Нет аккаунта? <a href="/register" style="color: var(--accent); text-decoration: none; font-weight: 700;">Создать</a>
+    </div>
+</div>
+
+<script>
+    function showStatus(elementId, message, type = 'dim') {
+        const el = document.getElementById(elementId);
+        el.innerText = message;
+        if (type === 'error') el.style.color = 'var(--error)';
+        else if (type === 'success') el.style.color = 'var(--success)';
+        else el.style.color = 'var(--text-dim)';
+    }
+
+    async function handlePassLogin() {
+        const login = document.getElementById('login-input').value;
+        const pass = document.getElementById('pass-input').value;
+        const btn = document.getElementById('pass-btn');
+
+        if (!login || !pass) {
+            showStatus('pass-status', "Заполните все поля", 'error');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loader"></span> ПРОВЕРКА...';
+
+        try {
+            const response = await fetch('/api/login-pw', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    login: login,
+                    password: pass
+                }),
+                credentials: 'include'
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showStatus('pass-status', "Доступ разрешен", 'success');
+                setTimeout(() => {
+                    window.location.href = data.redirect_url;
+                }, 800);
+            } else {
+                showStatus('pass-status', data.message || "Ошибка входа", 'error');
+                btn.disabled = false;
+                btn.innerText = "ВОЙТИ";
+            }
+        } catch (err) {
+            console.error("Auth error:", err);
+            showStatus('pass-status', "Сервер не отвечает", 'error');
+            btn.disabled = false;
+            btn.innerText = "ПОВТОРИТЬ";
+        }
+    }
+</script>
+
+</body>
+</html>

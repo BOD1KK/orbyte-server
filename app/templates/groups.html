@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Orbyte System | Группы</title>
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+
+
+    <link href="{{ url_for('static', filename='fontawesome/css/all.min.css') }}" rel="stylesheet">
+
+    <style>
+        body { background-color: #080808; color: #e0e0e0; padding: 40px; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 20px;
+            padding: 2rem;
+        }
+        .group-row {
+            border-bottom: 1px solid #222;
+            transition: background 0.2s;
+        }
+        .group-row:hover { background: rgba(13, 110, 253, 0.05); }
+        .btn-manage { border-radius: 10px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="fw-bold">Управление группами</h1>
+            <a href="/dashboard" class="btn btn-outline-secondary">← Назад</a>
+        </div>
+
+        <div class="glass-panel">
+            <table class="table table-dark align-middle">
+                <thead>
+                    <tr class="text-muted small uppercase">
+                        <th>Название группы</th>
+                        <th>Курс</th>
+                        <th>Всего студентов</th>
+                        <th>В техникуме</th>
+                        <th class="text-end">Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in groups %}
+                    <tr class="group-row">
+                        <td class="fw-bold fs-5">{{ g.name }}</td>
+                        <td>{{ g.course }}</td>
+                        <td>{{ g.total }} чел.</td>
+                        <td>
+                            <span class="badge {% if g.present > 0 %}bg-success{% else %}bg-secondary{% endif %}">
+                                {{ g.present }} из {{ g.total }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a href="/group/{{ g.name }}" class="btn btn-primary btn-manage">Управлять</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

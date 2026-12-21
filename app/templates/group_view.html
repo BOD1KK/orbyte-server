@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orbyte Адмнинистрирование | Управление группой</title>
+    <!-- Локальные скрипты и стили -->
+    <script src="/static/js/tailwindcss.js"></script>
+    <link rel="stylesheet" href="/static/css/fontawesome.min.css">
+    <script src="/static/js/chart.js"></script>
+    <link rel="stylesheet" href="/static/css/flatpickr.min.css">
+    <link rel="stylesheet" href="/static/css/flatpick-dark.css">
+    <script src="/static/js/flatpickr.js"></script>
+
+    <style>
+        @import url('/static/css/fonts-inter.css');
+        body { font-family: 'Inter', sans-serif; background-color: #050505; color: #e0e0e0; overflow-x: hidden; }
+        .glass { background: rgba(255, 255, 255, 0.02); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 24px; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        .nav-tab.active { background: #0d6efd; color: white; box-shadow: 0 4px 15px rgba(13, 110, 253, 0.3); }
+        .edit-mode-active { border-color: rgba(59, 130, 246, 0.5); background: rgba(59, 130, 246, 0.05); box-shadow: 0 0 30px rgba(13, 110, 253, 0.05); }
+
+        .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #0d6efd; }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        input[list]::-webkit-calendar-picker-indicator { display: none !important; }
+        .schedule-input { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px; color: white; width: 100%; transition: all 0.2s; }
+        .schedule-input:focus { border-color: #0d6efd; background: rgba(13, 110, 253, 0.05); outline: none; }
+        .btn-delete { color: #444; transition: all 0.2s; }
+        .btn-delete:hover { color: #ef4444; transform: scale(1.2); }
+    </style>
+</head>
+<body class="p-6">
+
+    <header class="max-w-[1800px] mx-auto mb-10 flex flex-col lg:flex-row items-center justify-between gap-6">
+        <div class="flex items-center gap-6">
+            <a href="/dashboard" class="glass p-4 hover:border-blue-500 transition-colors">
+                <i class="fa-solid fa-house text-xl"></i>
+            </a>
+            <div>
+                <span class="text-[10px] font-black uppercase tracking-[0.2em] text-blue-500">Управление группой</span>
+                <h1 class="text-4xl font-black italic uppercase tracking-tighter">Группа <span id="groupTitle" class="text-blue-500">ЗАГРУЗКА...</span></h1>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="glass p-1.5 flex gap-1 items-center">
+                <button class="nav-tab px-6 py-2.5 rounded-xl text-[11px] font-black uppercase" data-period="year">Год</button>
+                <button class="nav-tab px-6 py-2.5 rounded-xl text-[11px] font-black uppercase" data-period="month">Месяц</button>
+                <button class="nav-tab px-6 py-2.5 rounded-xl text-[11px] font-black uppercase" data-period="week">Неделя</button>
+                <button id="calendarBtn" class="p-2.5 text-slate-500 hover:text-white"><i class="fa-solid fa-calendar-day"></i></button>
+            </div>
+            <button class="glass border-blue-500/20 px-6 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-blue-500/10 transition-all">
+                ЭКСПОРТ PDF
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-[1800px] mx-auto space-y-10">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 h-[550px]">
+            <div class="glass p-8 flex flex-col">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-2xl font-black italic uppercase tracking-tight">Посещаемость</h3>
+                    <div class="text-[12px] font-black text-slate-500 uppercase tracking-widest">Средний показатель: <span class="text-blue-500" id="avgLabel">--%</span></div>
+                </div>
+                <div class="flex-grow relative">
+                    <canvas id="analyticsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="glass p-8 flex flex-col overflow-hidden">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-2xl font-black italic uppercase tracking-tight text-slate-400">Состав Группы</h3>
+                    <span class="bg-blue-600 px-4 py-1.5 rounded-full text-[11px] font-black" id="studentCounter">0</span>
+                </div>
+                <div id="studentList" class="flex-grow custom-scroll overflow-y-auto pr-4 space-y-4"></div>
+            </div>
+        </div>
+
+        <div class="space-y-8 pb-20">
+            <div class="flex flex-col md:flex-row justify-between items-end gap-6 px-2">
+                <div class="space-y-2">
+                    <h2 class="text-5xl font-black italic uppercase tracking-tighter">Расписание</h2>
+                    <div class="flex items-center gap-3">
+                        <div class="h-[2px] w-12 bg-blue-500"></div>
+                        <div class="bg-white/5 px-6 py-2.5 rounded-2xl border border-white/5 font-black text-blue-400 text-lg uppercase tracking-wider" id="fullDateLabel">-- -- ----</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-8">
+                    <div class="flex items-center gap-4 glass px-6 py-3 border-blue-500/20 shadow-xl">
+                        <span class="text-[11px] font-black uppercase tracking-widest text-slate-400">Режим редактирования</span>
+                        <label class="switch">
+                            <input type="checkbox" id="editToggle" onchange="toggleEditMode()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button onclick="changeDay(-1)" class="glass w-16 h-16 flex items-center justify-center text-xl hover:bg-blue-500 hover:text-white transition-all"><i class="fa-solid fa-chevron-left"></i></button>
+                        <button onclick="changeDay(1)" class="glass w-16 h-16 flex items-center justify-center text-xl hover:bg-blue-500 hover:text-white transition-all"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="scheduleContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8"></div>
+        </div>
+    </main>
+
+    <datalist id="teachersList"></datalist>
+    <datalist id="roomsList"></datalist>
+
+    <script>
+        const reportData = {{ data | tojson | safe }};
+
+        const API = {
+            info: '/api/schedule/info',
+            group: '/api/schedule',
+            create: '/api/schedule/create',
+            update: '/api/schedule/update',
+            delete: '/api/schedule/delete'
+        };
+
+        let state = {
+            currentDate: new Date(),
+            groupName: reportData.group_name,
+            isEditMode: false,
+            cache: { teachers: {}, rooms: {} },
+            originalSchedule: {} 
+        };
+
+        const formatDate = (date) => date.toISOString().split('T')[0];
+        const formatDateForBackend = (date) => date.toLocaleDateString('ru-RU').replace(/\./g, '-');
+
+        async function init() {
+            flatpickr("#calendarBtn", {
+                mode: "range",
+                dateFormat: "Y-m-d",
+                theme: "dark",
+                onChange: function(selectedDates) {
+                    if (selectedDates.length === 2) {
+                        const start = formatDate(selectedDates[0]);
+                        const end = formatDate(selectedDates[1]);
+                        window.location.href = `/group/${state.groupName}?start_date=${start}&end_date=${end}`;
+                    }
+                }
+            });
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const period = btn.dataset.period;
+                    const end = new Date();
+                    let start = new Date();
+                    if (period === 'week') start.setDate(end.getDate() - 7);
+                    else if (period === 'month') start.setMonth(end.getMonth() - 1);
+                    else if (period === 'year') start.setFullYear(end.getFullYear() - 1);
+                    window.location.href = `/group/${state.groupName}?start_date=${formatDate(start)}&end_date=${formatDate(end)}`;
+                });
+            });
+
+            try {
+                const res = await fetch(API.info);
+                const json = await res.json();
+                if(json.status === 'success') {
+                    state.cache.teachers = json.t_list;
+                    state.cache.rooms = json.r_list;
+                    const tList = document.getElementById('teachersList');
+                    Object.entries(json.t_list).forEach(([id, name]) => tList.innerHTML += `<option data-id="${id}" value="${name}">`);
+                    const rList = document.getElementById('roomsList');
+                    Object.keys(json.r_list).forEach(num => rList.innerHTML += `<option value="${num}">`);
+                }
+            } catch(e) { console.error("Ошибка загрузки справочников", e); }
+
+            if (reportData && !reportData.error) {
+                document.getElementById('groupTitle').innerText = reportData.group_name;
+                document.getElementById('avgLabel').innerText = reportData.summary.avg_attendance;
+                document.getElementById('studentCounter').innerText = reportData.summary.total_students;
+                renderStudents(reportData.students_table);
+                const labels = Object.keys(reportData.chart_data).sort();
+                const values = labels.map(d => reportData.chart_data[d].rate);
+                renderChart(labels, values);
+            }
+
+            loadSchedule();
+            updateDateLabel();
+        }
+
+        function renderStudents(list) {
+            const container = document.getElementById('studentList');
+            container.innerHTML = list.map(s => `
+                <div class="flex items-center justify-between p-6 rounded-[28px] bg-white/[0.02] border border-white/5 hover:border-blue-500/40 hover:bg-white/[0.04] transition-all">
+                    <div class="flex items-center gap-6 min-w-0 flex-1">
+                        <div class="w-3.5 h-3.5 rounded-full bg-blue-500 shadow-[0_0_15px_#3b82f6]"></div>
+                        <div class="truncate">
+                            <div class="text-base font-black text-white truncate pr-4">${s.name}</div>
+                            <div class="text-[10px] uppercase font-black text-slate-500 tracking-[0.2em] mt-1">ID: ${s.id}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-10 shrink-0">
+                        <div class="flex gap-6">
+                            <div class="text-center"><div class="text-sm font-black text-blue-500">${s.presents}</div><div class="text-[8px] text-slate-600 uppercase font-black tracking-widest">ПРИС</div></div>
+                            <div class="text-center"><div class="text-sm font-black text-red-500">${s.lates}</div><div class="text-[8px] text-slate-600 uppercase font-black tracking-widest">ОПОЗД</div></div>
+                        </div>
+                        <div class="bg-blue-500/10 px-5 py-2.5 rounded-2xl text-[12px] font-black text-blue-400 border border-blue-500/20">${s.attendance}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadSchedule() {
+        const dateStr = formatDateForBackend(state.currentDate);
+        const container = document.getElementById('scheduleContainer');
+        container.innerHTML = '<div class="col-span-full py-20 text-center text-slate-700 font-black italic uppercase tracking-widest animate-pulse text-2xl">Синхронизация с API...</div>';
+
+     try {
+        const res = await fetch(`${API.group}?group_id=${state.groupName}&date=${dateStr}`);
+        const json = await res.json();
+
+        if (json.status === 'success' && Array.isArray(json.data)) {
+            const scheduleMap = {};
+            json.data.forEach(lesson => {
+                lesson.teacher_full_name = state.cache.teachers[lesson.teacher_id] || `ID: ${lesson.teacher_id}`;
+                scheduleMap[lesson.number] = lesson;
+            });
+
+            state.originalSchedule = scheduleMap;
+        } else {
+            state.originalSchedule = {};
+        }
+        renderScheduleGrid(state.originalSchedule);
+    } catch(e) {
+        console.error("Ошибка загрузки:", e);
+        state.originalSchedule = {};
+        renderScheduleGrid({});
+    }
+}
+
+        function renderScheduleGrid(lessons) {
+            const container = document.getElementById('scheduleContainer');
+            container.innerHTML = '';
+            for(let i=1; i<=6; i++) {
+                const lesson = lessons[i] || null;
+                const card = document.createElement('div');
+                card.className = `glass p-10 flex flex-col min-h-[340px] transition-all duration-300 ${state.isEditMode ? 'edit-mode-active' : ''}`;
+
+                if (state.isEditMode) {
+                    card.innerHTML = `
+                        <div class="flex justify-between items-center mb-8">
+                            <span class="bg-blue-600 px-5 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest text-white">Пара ${i}</span>
+                            ${lesson ? `<button onclick="deleteLesson(${i})" class="btn-delete p-2"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                        </div>
+                        <div class="space-y-6 flex-grow">
+                            <input type="text" id="subj-${i}" value="${lesson?.subject || ''}" placeholder="Предмет" class="schedule-input text-sm font-bold">
+                            <input list="teachersList" id="teach-${i}" value="${lesson?.teacher_full_name || ''}" placeholder="Преподаватель" class="schedule-input text-sm">
+                            <input list="roomsList" id="room-${i}" value="${lesson?.room || ''}" placeholder="Кабинет" class="schedule-input text-sm font-black text-blue-400">
+                        </div>
+                        <button onclick="saveLesson(${i})" class="w-full mt-6 bg-white/5 hover:bg-blue-600 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">
+                            ${lesson ? 'Обновить' : 'Создать'}
+                        </button>`;
+                } else {
+                    card.innerHTML = lesson ? `
+                        <div class="flex justify-between items-center mb-8">
+                             <span class="text-[12px] font-black text-slate-700 uppercase tracking-[0.3em]">Пара ${i}</span>
+                             <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+                        </div>
+                        <div class="text-3xl font-black uppercase leading-[1.1] mb-6 italic tracking-tight">${lesson.subject}</div>
+                        <div class="mt-auto pt-8 border-t border-white/5 flex flex-col gap-4">
+                            <div class="flex items-center gap-3"><i class="fa-solid fa-user-tie text-blue-500 text-sm"></i><span class="text-base font-bold text-slate-400">${lesson.teacher_full_name}</span></div>
+                            <div class="flex items-center gap-3"><i class="fa-solid fa-location-dot text-blue-500 text-sm"></i><span class="text-2xl font-black text-white uppercase tracking-tighter">${lesson.room}</span></div>
+                        </div>` : `
+                        <div class="text-[12px] font-black text-slate-800 uppercase tracking-[0.3em] mb-10">Пара ${i}</div>
+                        <div class="flex-grow flex items-center justify-center">
+                            <div class="text-slate-900 text-3xl font-black uppercase italic tracking-widest opacity-30 select-none">ОКНО</div>
+                        </div>`;
+                }
+                container.appendChild(card);
+            }
+        }
+
+        async function saveLesson(number) {
+            const subject = document.getElementById(`subj-${number}`).value;
+            const teacherName = document.getElementById(`teach-${number}`).value;
+            const room = document.getElementById(`room-${number}`).value;
+            const dateStr = formatDateForBackend(state.currentDate);
+
+            if(!subject || !teacherName || !room) return alert("Заполни все поля!");
+
+            // Находим ID учителя по имени
+            const teacherEntry = Object.entries(state.cache.teachers).find(([id, name]) => name === teacherName);
+            const teacherId = teacherEntry ? parseInt(teacherEntry[0]) : null;
+            if(!teacherId) return alert("Выбери преподавателя из списка!");
+
+            const lessonData = {
+                subject,
+                teacher_id: teacherId,
+                room,
+                number: parseInt(number),
+                date: dateStr
+            };
+
+            const isUpdate = !!state.originalSchedule[number];
+            const url = isUpdate
+                ? `${API.update}?group_id=${state.groupName}&date=${dateStr}&number=${number}`
+                : `${API.create}?group_id=${state.groupName}`;
+            const method = isUpdate ? 'PUT' : 'POST';
+
+            try {
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(lessonData)
+                });
+                const result = await res.json();
+                if(result.status === 'success') loadSchedule();
+                else alert(result.msg);
+            } catch(e) { console.error("Save error", e); }
+        }
+
+        async function deleteLesson(number) {
+            if(!confirm(`Удалить пару №${number}?`)) return;
+            const dateStr = formatDateForBackend(state.currentDate);
+            const url = `${API.delete}?group_id=${state.groupName}&date=${dateStr}&number=${number}`;
+
+            try {
+                const res = await fetch(url, { method: 'DELETE' });
+                const result = await res.json();
+                if(result.status === 'success') loadSchedule();
+                else alert(result.msg);
+            } catch(e) { console.error("Delete error", e); }
+        }
+
+        function toggleEditMode() {
+            state.isEditMode = document.getElementById('editToggle').checked;
+            renderScheduleGrid(state.originalSchedule);
+        }
+
+        function updateDateLabel() {
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('fullDateLabel').innerText = state.currentDate.toLocaleDateString('ru-RU', options);
+        }
+
+        function changeDay(delta) {
+            state.currentDate.setDate(state.currentDate.getDate() + delta);
+            updateDateLabel();
+            loadSchedule();
+        }
+
+        function renderChart(labels, values) {
+            const ctx = document.getElementById('analyticsChart').getContext('2d');
+            if(window.myChart) window.myChart.destroy();
+            window.myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        borderColor: '#0d6efd',
+                        backgroundColor: 'rgba(13, 110, 253, 0.05)',
+                        fill: true, tension: 0.4, borderWidth: 5, pointRadius: 5, pointBackgroundColor: '#0d6efd'
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#666', font: { weight: 'bold' } } },
+                        x: { grid: { display: false }, ticks: { color: '#666', font: { weight: 'bold' } } }
+                    }
+                }
+            });
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
